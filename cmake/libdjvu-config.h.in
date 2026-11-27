@@ -1,0 +1,42 @@
+/* config.h for libdjvu on POSIX systems (cmake/libdjvu.cmake), in place of DjVuLibre's autoconf one */
+#ifndef DJVU_WORKER_LIBDJVU_CONFIG_H
+#define DJVU_WORKER_LIBDJVU_CONFIG_H
+
+#define AUTOCONF 1
+#define HAVE_NAMESPACES 1
+#define HAVE_STDINCLUDES 1
+#define HAVE_EXCEPTIONS 1
+#define HAVE_PTHREAD 1
+#define HAVE_NEW_H 1
+#define HAVE_STDLIB_H 1
+#define HAVE_STDDEF_H 1
+#define HAVE_LONG_LONG_INT 1
+#define HAVE_SNPRINTF 1
+#define HAVE_VSNPRINTF 1
+#define HAVE_STRERROR 1
+#define HAVE_MBSTATE_T 1
+#define HAVE_INTEL_ATOMIC_BUILTINS 1
+#cmakedefine HAVE_WCHAR_H 1
+#cmakedefine HAVE_WCTYPE_H 1
+#cmakedefine HAVE_STDINT_H 1
+#cmakedefine HAVE_INTTYPES_H 1
+#cmakedefine HAVE_UNISTD_H 1
+#cmakedefine HAVE_DIRENT_H 1
+#cmakedefine HAVE_SYS_TIME_H 1
+#cmakedefine HAVE_CPUID_H 1
+#cmakedefine HAVE_GETPWUID 1
+#ifdef HAVE_WCHAR_H
+# define HAS_WCHAR 1
+# define HAS_MBSTATE 1
+#endif
+#ifdef HAVE_WCTYPE_H
+# define HAS_WCTYPE 1
+#endif
+#cmakedefine HAVE_SYS_MMAN_H 1
+#ifdef HAVE_SYS_MMAN_H
+# define HAS_MEMMAP 1
+#endif
+
+/* no JPEG decoder (BGjp / FGjp chunks, rare), no iconv (UTF-8 only) */
+
+#endif
