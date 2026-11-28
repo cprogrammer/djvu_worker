@@ -3,6 +3,10 @@
 #define DJVU_WORKER_LIBDJVU_CONFIG_H
 
 #define AUTOCONF 1
+/* DjVuLibre uses UNIX to enable POSIX headers and implementations. */
+#define UNIX 1
+/* Match the data directory supplied by DjVuLibre's autotools build. */
+#define DIR_DATADIR "@CMAKE_INSTALL_FULL_DATADIR@"
 #define HAVE_NAMESPACES 1
 #define HAVE_STDINCLUDES 1
 #define HAVE_EXCEPTIONS 1
