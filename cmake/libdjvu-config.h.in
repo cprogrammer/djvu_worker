@@ -37,6 +37,6 @@
 # define HAS_MEMMAP 1
 #endif
 
-/* no JPEG decoder (BGjp / FGjp chunks, rare), no iconv (UTF-8 only) */
+/* the JPEG decoder is NEED_JPEG_DECODER on the target (libdjvu.cmake, DJVU_WORKER_JPEG); no iconv (UTF-8 only) */
 
 #endif

@@ -29,8 +29,10 @@ ctest --test-dir build -C Release --output-on-failure
 cmake --install build --config Release --prefix <dir>
 ```
 
-The program is self-contained (the Windows build uses the static C runtime). It has no JPEG decoder: the rare DjVu
-pages that store their background as JPEG (`BGjp` / `FGjp` chunks) do not decode.
+The program is self-contained (the Windows build uses the static C runtime). It decodes the rare DjVu pages that store
+an image as JPEG (`BGjp` / `FGjp` chunks) with DjVuLibre's JPEG decoder, linked statically with libjpeg-turbo:
+configure with `-Dlibjpeg-turbo_DIR=<prefix>/lib/cmake/libjpeg-turbo` (its `jpeg-static`), or `-DJPEG_ROOT=<prefix>` for
+another libjpeg that CMake's FindJPEG finds. `-DDJVU_WORKER_JPEG=OFF` builds without it (such pages do not decode).
 
 ## Tests
 

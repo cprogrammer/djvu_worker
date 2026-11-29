@@ -5,7 +5,13 @@
 # Windows needs no config.h (the sources test _WIN32); elsewhere a small config.h says what a POSIX system has.
 #
 # In:  DJVULIBRE_SOURCE_DIR  the DjVuLibre checkout (3.5.28 or later), holding libdjvu/
+#      DJVU_WORKER_JPEG      ON: DjVuLibre's JPEG decoder (JPEGDecoder.cpp, NEED_JPEG_DECODER) for the pages that store
+#                            an image as JPEG (BGjp / FGjp chunks, rare), linked with libjpeg-turbo's jpeg-static
+#                            (find_package(libjpeg-turbo CONFIG): libjpeg-turbo_DIR), else with CMake's FindJPEG
+#                            (JPEG_ROOT, a system libjpeg). On Windows jpeg-static uses the static C runtime, as the
+#                            worker does (libjpeg-turbo's WITH_CRT_DLL off, its default).
 # Out: target djvu::libdjvu (static, include directory = the checkout root: #include <libdjvu/ddjvuapi.h>)
+#      DJVU_WORKER_JPEG_TARGET  the JPEG library linked (empty without the decoder)
 
 if(NOT EXISTS "${DJVULIBRE_SOURCE_DIR}/libdjvu/ddjvuapi.h")
   message(FATAL_ERROR "DJVULIBRE_SOURCE_DIR (${DJVULIBRE_SOURCE_DIR}) is no DjVuLibre source tree: libdjvu/ddjvuapi.h is missing")
@@ -27,6 +33,25 @@ set_target_properties(libdjvu PROPERTIES CXX_STANDARD 11 CXX_EXTENSIONS OFF POSI
 target_include_directories(libdjvu PUBLIC "${DJVULIBRE_SOURCE_DIR}" PRIVATE "${DJVULIBRE_SOURCE_DIR}/libdjvu")
 # a static library: no __declspec(dllimport / dllexport) on the API
 target_compile_definitions(libdjvu PUBLIC "DDJVUAPI=" "MINILISPAPI=" "DJVUAPI=")
+
+option(DJVU_WORKER_JPEG "DjVuLibre's JPEG decoder (BGjp / FGjp chunks), linked with libjpeg-turbo" ON)
+set(DJVU_WORKER_JPEG_TARGET "")
+if(DJVU_WORKER_JPEG)
+  find_package(libjpeg-turbo CONFIG QUIET)
+  if(TARGET libjpeg-turbo::jpeg-static)
+    set(DJVU_WORKER_JPEG_TARGET libjpeg-turbo::jpeg-static)
+  else()
+    find_package(JPEG REQUIRED)		# no libjpeg-turbo package: a libjpeg CMake's FindJPEG finds (JPEG_ROOT)
+    set(DJVU_WORKER_JPEG_TARGET JPEG::JPEG)
+  endif()
+  message(STATUS "djvu_worker: JPEG decoder with ${DJVU_WORKER_JPEG_TARGET}")
+  # every libdjvu source that reads it (DjVuFile, GPixmap, JPEGDecoder.h), statically linked: no LIBJPEGNAME (that
+  # loads the library at run time)
+  target_compile_definitions(libdjvu PRIVATE NEED_JPEG_DECODER=1)
+  target_link_libraries(libdjvu PRIVATE ${DJVU_WORKER_JPEG_TARGET})
+else()
+  message(STATUS "djvu_worker: no JPEG decoder (DJVU_WORKER_JPEG off): BGjp / FGjp chunks do not decode")
+endif()
 
 if(WIN32)
   target_compile_definitions(libdjvu PRIVATE WIN32 _WINDOWS _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_DEPRECATE)

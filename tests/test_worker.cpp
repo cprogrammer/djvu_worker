@@ -20,6 +20,11 @@
 #include <string>
 #include <vector>
 
+#ifdef DJVU_WORKER_HAS_JPEG
+#include <cstdio>
+#include <jpeglib.h>
+#endif
+
 namespace fs = std::filesystem;
 using namespace djvu_worker;
 
@@ -220,6 +225,72 @@ void RenderHonorsPageRotation()
 	}
 }
 
+#ifdef DJVU_WORKER_HAS_JPEG
+//! a JPEG of a w x h grey page, black upper half, white lower half (libjpeg, in memory)
+std::string BlackOverWhiteJpeg(unsigned int width, unsigned int height)
+{
+	jpeg_compress_struct compress{};
+	jpeg_error_mgr errors{};
+	compress.err = jpeg_std_error(&errors);
+	jpeg_create_compress(&compress);
+	unsigned char* buffer = nullptr;
+	unsigned long size = 0;
+	jpeg_mem_dest(&compress, &buffer, &size);
+	compress.image_width = width;
+	compress.image_height = height;
+	compress.input_components = 1;
+	compress.in_color_space = JCS_GRAYSCALE;
+	jpeg_set_defaults(&compress);
+	jpeg_set_quality(&compress, 95, TRUE);
+	jpeg_start_compress(&compress, TRUE);
+	std::vector<unsigned char> row(width);
+	while (compress.next_scanline < height)
+	{
+		std::memset(row.data(), compress.next_scanline < height / 2 ? 0 : 255, row.size());
+		JSAMPROW rows[1] = { row.data() };
+		jpeg_write_scanlines(&compress, rows, 1);
+	}
+	jpeg_finish_compress(&compress);
+	std::string jpeg(reinterpret_cast<const char*>(buffer), size);
+	jpeg_destroy_compress(&compress);
+	std::free(buffer);
+	return jpeg;
+}
+
+std::string Be32(std::size_t value)
+{
+	return { char(value >> 24 & 0xFF), char(value >> 16 & 0xFF), char(value >> 8 & 0xFF), char(value & 0xFF) };
+}
+
+//! an IFF chunk: id, big-endian size, data, padded to an even length
+std::string Chunk(const char* id, const std::string& data)
+{
+	return id + Be32(data.size()) + data + (data.size() % 2 ? std::string(1, '\0') : std::string());
+}
+
+// a page whose image is a JPEG background (BGjp, as some scanners write): DjVuLibre's JPEG decoder (NEED_JPEG_DECODER,
+// libjpeg-turbo) renders it; without the decoder the page came out blank
+void JpegBackgroundDecodes()
+{
+	const unsigned int width = 64, height = 32;
+	std::string info;
+	info += char(width >> 8); info += char(width & 0xFF);
+	info += char(height >> 8); info += char(height & 0xFF);
+	info += char(26); info += char(0);		// version 0.26
+	info += char(300 & 0xFF); info += char(300 >> 8);		// 300 dpi, little-endian
+	info += char(22); info += char(1);		// gamma 2.2, upright
+	const std::string form = "DJVU" + Chunk("INFO", info) + Chunk("BGjp", BlackOverWhiteJpeg(width, height));
+	const std::string document = "AT&TFORM" + Be32(form.size()) + form;
+	Options options;
+	options.pages = 1;
+	Output out;
+	CHECK_EQ(kSuccess, DescribeBuffer(document.data(), document.size(), options, out));
+	CHECK_EQ(std::size_t(1), out.pages.size());
+	if (1 == out.pages.size())
+		CheckPage(out.pages[0], width, height);
+}
+#endif
+
 void TextLimitKeepsUtf8AndPagesFitTheBox()
 {
 	const std::string data = Fixture("sample.djvm");
@@ -401,6 +472,11 @@ int main()
 	ComponentsStayInTheDocumentsFolder(temp);
 	SharedMetadataPrecedesPageMetadata();
 	RenderHonorsPageRotation();
+#ifdef DJVU_WORKER_HAS_JPEG
+	JpegBackgroundDecodes();
+#else
+	std::cout << "no JPEG decoder: JpegBackgroundDecodes skipped" << std::endl;
+#endif
 	TextLimitKeepsUtf8AndPagesFitTheBox();
 	SizeLimit(temp);
 	RejectsOtherFormatsAndDamagedDocuments(temp);
