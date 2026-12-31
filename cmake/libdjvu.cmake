@@ -57,7 +57,7 @@ if(WIN32)
   target_compile_definitions(libdjvu PRIVATE WIN32 _WINDOWS _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_DEPRECATE)
   if(MSVC)
     # DjVuLibre's own code: its warnings are not ours to fix
-    target_compile_options(libdjvu PRIVATE /W1 /wd4996 /EHsc)
+    target_compile_options(libdjvu PRIVATE /W1 /wd4996 /wd4311 /EHsc)
   endif()
   target_link_libraries(libdjvu PRIVATE advapi32 user32 shell32)
 else()
